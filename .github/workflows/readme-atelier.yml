@@ -1,4 +1,5 @@
-# Rebuilds your profile README (stats, languages, footer & contribution snake) every day and whenever atelier.yml changes.
+# Rebuilds your profile README (stats, languages, footer, contribution snake, 1k+ OSS PRs & featured repo stars)
+# every day and whenever atelier.yml changes.
 name: Readme Atelier
 
 on:
@@ -10,6 +11,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: readme-atelier
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -59,7 +64,6 @@ jobs:
           const firstDow = days[0] ? new Date(days[0].date + 'T00:00:00Z').getUTCDay() : 0;
           for (let i = 0; i < firstDow; i++) days.unshift({ date: '', count: 0, level: 0 });
 
-          // Match readme-atelier gridDays (last 53 weeks = 371 cells)
           const grid = days.slice(-371);
           const dated = days.filter((d) => d.date);
           let longest = 0, run = 0;
@@ -157,11 +161,215 @@ jobs:
           console.log('Refreshed contribution snake:', summary);
           EOF
 
+      - name: Refresh OSS contributions & featured repo stars
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOGIN: ${{ github.repository_owner }}
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const headerPath = 'assets/oss-header.svg';
+          if (!fs.existsSync(headerPath)) process.exit(0);
+          const headerSvg = fs.readFileSync(headerPath, 'utf8');
+          const fontMatch = headerSvg.match(/\/\* pixel-fonts:start \*\/([\s\S]*?)\/\* pixel-fonts:end \*\//);
+          if (!fontMatch) throw new Error('Missing embedded pixel-fonts in assets/oss-header.svg');
+          const fontCss = fontMatch[1];
+
+          const LOGIN = process.env.LOGIN;
+          const FEATURED = [
+            { name: 'dsh-docs', tag: 'TS', langColor: '#3178c6', summary: 'Local doc intelligence for dsh' },
+            { name: 'undergraduate-thesis-ai-workflow', tag: 'AI GUIDE', langColor: '#7dffb0', summary: 'AI thesis & simulation workflow' },
+            { name: 'kawaii-python', tag: 'VSCODE', langColor: '#ff6fb1', summary: 'Kawaii anime Pylance diagnostics' },
+            { name: 'V2X-Communication-Simulation', tag: 'MATLAB', langColor: '#e16737', summary: 'Robust V2X allocation w/ CSI delay' },
+          ];
+          const CUSTOM_OSS_SUMMARIES = {
+            'go-musicfox/go-musicfox': 'NetEase Cloud Music TUI client',
+            'testng-team/testng': 'Java testing framework',
+            'bulwarkmail/webmail': 'Self-hosted JMAP webmail',
+            'datacontract/datacontract-cli': 'Open Data Contract Standard CLI',
+          };
+
+          const gql = `query($q:String!,$login:String!){
+            search(query:$q,type:ISSUE,first:100){
+              nodes{
+                ... on PullRequest{
+                  number mergedAt
+                  repository{
+                    nameWithOwner description stargazerCount
+                    owner{login}
+                    primaryLanguage{name color}
+                  }
+                }
+              }
+            }
+            user(login:$login){
+              r0:repository(name:"dsh-docs"){stargazerCount}
+              r1:repository(name:"undergraduate-thesis-ai-workflow"){stargazerCount}
+              r2:repository(name:"kawaii-python"){stargazerCount}
+              r3:repository(name:"V2X-Communication-Simulation"){stargazerCount}
+            }
+          }`;
+
+          const res = await fetch('https://api.github.com/graphql', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'user-agent': 'readme-atelier-oss',
+              authorization: `bearer ${process.env.GITHUB_TOKEN}`,
+            },
+            body: JSON.stringify({ query: gql, variables: { q: `is:pr is:merged author:${LOGIN}`, login: LOGIN } }),
+          });
+          if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}`);
+          const json = await res.json();
+          if (json.errors?.length) throw new Error(json.errors[0].message);
+
+          const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const trunc = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…');
+          const fmtStars = (n) => (n >= 100000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+          const cleanAsciiDesc = (raw, lang) => {
+            const ascii = String(raw || '')
+              .replace(/https?:\/\/\S+/g, '')
+              .replace(/[^\x20-\x7E]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            return ascii.length >= 6 ? ascii : `${lang || 'Open-source'} project`;
+          };
+
+          const HALF = 410, H = 64, SK = 0.86;
+          const P = { ink: '#f6ecff', soft: '#cdb8ff', panel: '#1b1140', panel2: '#140c31', edge: '#3a2a74', accent: '#ff6fb1', gold: '#ffd27a', cyan: '#6ee7ff', mint: '#7dffb0', merged: '#b48cff' };
+          const ARROW = ['p...', 'pp..', 'ppp.', 'pppp', 'ppp.', 'pp..', 'p...'];
+          const STAR = ['..y..', '..y..', 'yyyyy', '.yyy.', 'y...y'];
+          const MERGE = ['.mm..mm.', 'mmmmmmmm', '.mm..mm.', '..m..m..', '..m.m...', '..mm....', '.mmmm...', '..mm....'];
+
+          const box = (x, y, w, h, border, fill, b = 3) =>
+            `<rect x="${x + b}" y="${y}" width="${w - 2 * b}" height="${h}" fill="${border}"/>` +
+            `<rect x="${x}" y="${y + b}" width="${w}" height="${h - 2 * b}" fill="${border}"/>` +
+            `<rect x="${x + b}" y="${y + b}" width="${w - 2 * b}" height="${h - 2 * b}" fill="${fill}"/>`;
+
+          const bitmap = (rows, pal, x0, y0, s) => {
+            let out = '';
+            rows.forEach((row, r) => {
+              for (let c = 0; c < row.length; c++) {
+                const col = pal[row[c]];
+                if (col) out += `<rect x="${x0 + c * s}" y="${y0 + r * s}" width="${s}" height="${s}" fill="${col}"/>`;
+              }
+            });
+            return out;
+          };
+
+          const wrapSvg = (w, h, title, prefix, body) =>
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>` +
+            `<style>${fontCss}text{white-space:pre}.${prefix}-h{font-family:'RA Silkscreen',ui-monospace,monospace;font-size:14px;fill:${P.ink}}.${prefix}-p{font-family:'RA Pixelify',ui-monospace,monospace;font-size:14px;fill:${P.ink}}</style>${body}</svg>`;
+
+          // 1. Deduplicate & sort merged PRs in external 1k+ star repos
+          const byRepo = new Map();
+          for (const node of json.data?.search?.nodes ?? []) {
+            const r = node?.repository;
+            if (!r || !r.nameWithOwner) continue;
+            if ((r.owner?.login || '').toLowerCase() === LOGIN.toLowerCase()) continue;
+            if ((r.stargazerCount ?? 0) < 1000) continue;
+            const existing = byRepo.get(r.nameWithOwner);
+            if (!existing) {
+              byRepo.set(r.nameWithOwner, {
+                repo: r.nameWithOwner,
+                pr: node.number,
+                prCount: 1,
+                starsNum: r.stargazerCount,
+                stars: fmtStars(r.stargazerCount),
+                lang: r.primaryLanguage?.name || '',
+                langColor: r.primaryLanguage?.color || '#b48cff',
+                summary: CUSTOM_OSS_SUMMARIES[r.nameWithOwner] || cleanAsciiDesc(r.description, r.primaryLanguage?.name),
+              });
+            } else {
+              existing.prCount += 1;
+              if (node.number > existing.pr) existing.pr = node.number;
+            }
+          }
+          const ossList = Array.from(byRepo.values()).sort((a, b) => b.starsNum - a.starsNum);
+
+          if (ossList.length > 0) {
+            // Update oss-header count cleanly (preserving embedded full-ASCII fonts!)
+            const updatedHeader = headerSvg.replace(/>\d+\s+REPOS</, `>${ossList.length} REPOS<`);
+            fs.writeFileSync(headerPath, updatedHeader);
+
+            // Remove old oss-*.svg cards before regenerating
+            for (const f of fs.readdirSync('assets')) {
+              if (/^oss-\d+\.svg$/.test(f)) fs.unlinkSync(path.join('assets', f));
+            }
+
+            ossList.forEach((item, i) => {
+              const starX = HALF - 18 - Math.round(item.stars.length * 10 * SK);
+              const prTag = item.prCount > 1 ? `${item.prCount} MERGED` : `MERGED #${item.pr}`;
+              const prW = Math.round(prTag.length * 8.5 * SK) + 14;
+              const p = `o${i + 1}`;
+              const body =
+                `<g shape-rendering="crispEdges">${box(0, 0, HALF, H, P.ink, P.edge, 3)}${box(3, 3, HALF - 6, H - 6, P.panel2, P.panel, 3)}` +
+                `<rect x="10" y="9" width="${HALF - 20}" height="2" fill="#291f4b"/>` +
+                bitmap(MERGE, { m: P.merged }, 16, 14, 1.5) +
+                bitmap(STAR, { y: P.gold }, starX - 16, 15, 2) +
+                box(16, 36, prW, 18, P.edge, '#24185a', 2) +
+                `<rect x="${24 + prW}" y="41" width="8" height="8" fill="${item.langColor}"/></g>` +
+                `<text x="34" y="25" class="${p}-h" style="font-size:${item.repo.length > 26 ? 9.5 : 10.5}px;fill:${P.ink}">${esc(trunc(item.repo, 30))}</text>` +
+                `<text x="${HALF - 16}" y="25" text-anchor="end" class="${p}-h" style="font-size:10px;fill:${P.gold}">${esc(item.stars)}</text>` +
+                `<text x="${16 + prW / 2}" y="48.5" text-anchor="middle" class="${p}-h" style="font-size:8px;fill:${P.mint}">${esc(prTag)}</text>` +
+                `<text x="${38 + prW}" y="49" class="${p}-p" style="font-size:12.5px;fill:${P.soft}">${esc(trunc(item.summary, 32))}</text>`;
+              fs.writeFileSync(`assets/oss-${i + 1}.svg`, wrapSvg(HALF, H, `${item.repo} PR #${item.pr}`, p, body));
+            });
+
+            // Update <!-- oss:start --> ... <!-- oss:end --> table in README.md
+            const readme = fs.readFileSync('README.md', 'utf8');
+            if (readme.includes('<!-- oss:start -->') && readme.includes('<!-- oss:end -->')) {
+              const trs = [];
+              for (let i = 0; i < ossList.length; i += 2) {
+                const cell = (idx) => {
+                  const it = ossList[idx];
+                  if (!it) return '';
+                  const url = `https://github.com/${it.repo}/pulls?q=is%3Apr+is%3Amerged+author%3A${LOGIN}`;
+                  return `<a href="${url}"><img src="./assets/oss-${idx + 1}.svg" width="100%" alt="${esc(it.repo)} PR #${it.pr}"/></a>`;
+                };
+                trs.push(`  <tr>\n    <td width="50%" align="center">${cell(i)}</td>\n    <td width="50%" align="center">${cell(i + 1)}</td>\n  </tr>`);
+              }
+              const ossBlock =
+                `<!-- oss:start -->\n<p align="center">\n  <img src="./assets/oss-header.svg" width="100%" alt="Open Source Contributions (1k+ Stars)"/>\n</p>\n\n<table width="100%">\n${trs.join('\n')}\n</table>\n<!-- oss:end -->`;
+              fs.writeFileSync('README.md', readme.replace(/<!-- oss:start -->[\s\S]*?<!-- oss:end -->/, ossBlock));
+            }
+            console.log(`Refreshed ${ossList.length} 1k+ OSS contributions:`, ossList.map((x) => `${x.repo} (${x.stars})`).join(', '));
+          }
+
+          // 2. Refresh live star counts on the 4 compact Featured Repository cards
+          const userObj = json.data?.user ?? {};
+          FEATURED.forEach((item, i) => {
+            const count = userObj[`r${i}`]?.stargazerCount;
+            if (typeof count !== 'number') return;
+            const hasStars = count > 0;
+            const starStr = hasStars ? fmtStars(count) : '';
+            const starX = HALF - 18 - Math.round(starStr.length * 10 * SK);
+            const tagW = Math.round(item.tag.length * 8.5 * SK) + 14;
+            const nameFont = item.name.length > 24 ? 9 : 10.5;
+            const p = `r${i + 1}`;
+            const body =
+              `<g shape-rendering="crispEdges">${box(0, 0, HALF, H, P.ink, P.edge, 3)}${box(3, 3, HALF - 6, H - 6, P.panel2, P.panel, 3)}` +
+              `<rect x="10" y="9" width="${HALF - 20}" height="2" fill="#291f4b"/>` +
+              bitmap(ARROW, { p: P.accent }, 16, 15, 1.5) +
+              (hasStars ? bitmap(STAR, { y: P.gold }, starX - 16, 15, 2) : '') +
+              box(16, 36, tagW, 18, P.edge, '#24185a', 2) +
+              `<rect x="${24 + tagW}" y="41" width="8" height="8" fill="${item.langColor}"/></g>` +
+              `<text x="30" y="25" class="${p}-h" style="font-size:${nameFont}px;fill:${P.ink}">${esc(trunc(item.name, 34))}</text>` +
+              (hasStars ? `<text x="${HALF - 16}" y="25" text-anchor="end" class="${p}-h" style="font-size:10px;fill:${P.gold}">${esc(starStr)}</text>` : '') +
+              `<text x="${16 + tagW / 2}" y="48.5" text-anchor="middle" class="${p}-h" style="font-size:8px;fill:${P.cyan}">${esc(item.tag)}</text>` +
+              `<text x="${38 + tagW}" y="49" class="${p}-p" style="font-size:12.5px;fill:${P.soft}">${esc(trunc(item.summary, 34))}</text>`;
+            fs.writeFileSync(`assets/repo-${i + 1}.svg`, wrapSvg(HALF, H, item.name, p, body));
+          });
+          console.log('Refreshed featured repo star counts!');
+          EOF
+
       - name: Commit and push
         run: |
           git config user.name "readme-atelier[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md atelier assets/activity-snake.svg
+          git add -A README.md atelier assets
           if git diff --cached --quiet; then
             echo "No changes."
           else

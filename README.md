@@ -12,6 +12,7 @@
   <img src="./assets/profile-about.svg" width="100%" alt="About Qihao Shang"/>
 </p>
 
+<!-- oss:start -->
 <p align="center">
   <img src="./assets/oss-header.svg" width="100%" alt="Open Source Contributions (1k+ Stars)"/>
 </p>
@@ -26,6 +27,7 @@
     <td width="50%" align="center"><a href="https://github.com/datacontract/datacontract-cli/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-4.svg" width="100%" alt="datacontract/datacontract-cli PR #1890"/></a></td>
   </tr>
 </table>
+<!-- oss:end -->
 
 <p align="center">
   <img src="./assets/stack-inventory.svg" width="100%" alt="Tech stack"/>
