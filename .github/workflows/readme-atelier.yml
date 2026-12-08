@@ -1,0 +1,170 @@
+# Rebuilds your profile README (stats, languages, footer & contribution snake) every day and whenever atelier.yml changes.
+name: Readme Atelier
+
+on:
+  push:
+    paths: ['atelier.yml', '.github/workflows/readme-atelier.yml']
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.repository != 'monokernn/readme-atelier-template'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: monokernn/readme-atelier@v1
+        with:
+          commit: 'false'
+
+      - name: Refresh contribution snake
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOGIN: ${{ github.repository_owner }}
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+
+          const svgPath = 'assets/activity-snake.svg';
+          if (!fs.existsSync(svgPath)) process.exit(0);
+          let svg = fs.readFileSync(svgPath, 'utf8');
+          if (!svg.includes('/* snake-css:start */') || !svg.includes('<!-- snake-body:start -->')) process.exit(0);
+
+          const res = await fetch('https://api.github.com/graphql', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'user-agent': 'readme-atelier-snake',
+              authorization: `bearer ${process.env.GITHUB_TOKEN}`,
+            },
+            body: JSON.stringify({
+              query: `query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}`,
+              variables: { login: process.env.LOGIN },
+            }),
+          });
+          if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}`);
+          const json = await res.json();
+          const cal = json.data?.user?.contributionsCollection?.contributionCalendar;
+          if (!cal) throw new Error('Missing contributionCalendar');
+
+          const LEVEL = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+          const days = cal.weeks.flatMap((w) =>
+            w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount, level: LEVEL[d.contributionLevel] ?? 0 })),
+          );
+          const firstDow = days[0] ? new Date(days[0].date + 'T00:00:00Z').getUTCDay() : 0;
+          for (let i = 0; i < firstDow; i++) days.unshift({ date: '', count: 0, level: 0 });
+
+          // Match readme-atelier gridDays (last 53 weeks = 371 cells)
+          const grid = days.slice(-371);
+          const dated = days.filter((d) => d.date);
+          let longest = 0, run = 0;
+          for (const d of dated) { run = d.count > 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+          let current = 0, idx = dated.length - 1;
+          if (idx >= 0 && dated[idx].count === 0) idx--;
+          for (; idx >= 0 && dated[idx].count > 0; idx--) current++;
+
+          const cols = Math.ceil(grid.length / 7);
+          const remaining = [];
+          grid.forEach((d, i) => { if (d.level > 0) remaining.push({ col: Math.floor(i / 7), row: i % 7 }); });
+          const pathPts = [{ col: 0, row: 3 }];
+          const pushManhattan = (t) => {
+            let cur = pathPts[pathPts.length - 1];
+            while (cur.col !== t.col) { cur = { col: cur.col + Math.sign(t.col - cur.col), row: cur.row }; pathPts.push(cur); }
+            while (cur.row !== t.row) { cur = { col: cur.col, row: cur.row + Math.sign(t.row - cur.row) }; pathPts.push(cur); }
+          };
+          while (remaining.length) {
+            const cur = pathPts[pathPts.length - 1];
+            let best = 0, bestScore = Infinity;
+            for (let i = 0; i < remaining.length; i++) {
+              const c = remaining[i], dx = c.col - cur.col;
+              const score = Math.abs(dx) + Math.abs(c.row - cur.row) + (dx < -4 ? 18 : 0) + c.col * 0.25;
+              if (score < bestScore) { bestScore = score; best = i; }
+            }
+            pushManhattan(remaining.splice(best, 1)[0]);
+          }
+          pushManhattan({ col: cols - 1, row: 3 });
+          if (pathPts.length < 40) pushManhattan({ col: 0, row: 3 });
+
+          const totalSteps = Math.max(1, pathPts.length - 1);
+          const DURATION = 18, ACTIVE_PCT = 92, START_PHASE = 4.0;
+          const eatenAt = new Map();
+          pathPts.forEach((pt, s) => { const k = `${pt.col},${pt.row}`; if (!eatenAt.has(k)) eatenAt.set(k, s); });
+
+          const corners = [{ ...pathPts[0], step: 0 }];
+          for (let i = 1; i < pathPts.length - 1; i++) {
+            const a = pathPts[i - 1], b = pathPts[i], c = pathPts[i + 1];
+            if (b.col - a.col !== c.col - b.col || b.row - a.row !== c.row - b.row) corners.push({ ...b, step: i });
+          }
+          corners.push({ ...pathPts[pathPts.length - 1], step: totalSteps });
+
+          const kf = corners.map((pt) => `${((pt.step / totalSteps) * ACTIVE_PCT).toFixed(2)}%{transform:translate(${28 + pt.col * 15}px,${62 + pt.row * 15}px);opacity:1}`);
+          const ePt = corners[corners.length - 1], sPt = corners[0];
+          kf.push(`93.5%{transform:translate(${28 + ePt.col * 15}px,${62 + ePt.row * 15}px);opacity:0}`);
+          kf.push(`96.5%{transform:translate(${28 + sPt.col * 15}px,${62 + sPt.row * 15}px);opacity:0}`);
+          kf.push(`100%{transform:translate(${28 + sPt.col * 15}px,${62 + sPt.row * 15}px);opacity:1}`);
+
+          const fills = ['#241a45', '#6a4a26', '#b5803a', '#ffc15e', '#fff1b8'];
+          let cellsSvg = '', eatId = 0;
+          const eatCss = [];
+          grid.forEach((d, i) => {
+            const col = Math.floor(i / 7), row = i % 7, x = 28 + col * 15, y = 62 + row * 15, k = `${col},${row}`;
+            if (d.level > 0 && eatenAt.has(k)) {
+              const p = (eatenAt.get(k) / totalSteps) * ACTIVE_PCT;
+              const b = Math.max(0, p - 0.35).toFixed(2), fl = Math.min(ACTIVE_PCT, p + 0.15).toFixed(2), g = Math.min(ACTIVE_PCT + 1, p + 1.0).toFixed(2);
+              const cls = `ce${eatId++}`;
+              cellsSvg += `<rect x="${x}" y="${y}" width="12" height="12" fill="#241a45"/><rect class="${cls}" x="${x}" y="${y}" width="12" height="12" fill="${fills[d.level]}"/>`;
+              eatCss.push(`.${cls}{animation:${cls} ${DURATION}s linear infinite -${START_PHASE.toFixed(2)}s}@keyframes ${cls}{0%,${b}%{opacity:1;fill:${fills[d.level]}}${fl}%{opacity:1;fill:#ffffff}${g}%,95.5%{opacity:0}99%,100%{opacity:1;fill:${fills[d.level]}}}`);
+            } else {
+              cellsSvg += `<rect x="${x}" y="${y}" width="12" height="12" fill="${fills[d.level]}"/>`;
+            }
+          });
+
+          const stepSec = (DURATION * (ACTIVE_PCT / 100)) / totalSteps;
+          const segs = [
+            { size: 12, off: 0, fill: '#7dffb0', head: true },
+            { size: 10, off: 1, fill: '#6ee7ff' },
+            { size: 10, off: 1, fill: '#9bb4ff' },
+            { size: 8,  off: 2, fill: '#ff6fb1' },
+            { size: 8,  off: 2, fill: '#b48cff' },
+            { size: 6,  off: 3, fill: '#7c5ce6' },
+          ];
+          let snakeSvg = '';
+          const segCss = [];
+          for (let s = segs.length - 1; s >= 0; s--) {
+            const sp = segs[s], delay = -(START_PHASE - s * stepSec * 1.1);
+            segCss.push(`.sk${s}{animation:snakeMove ${DURATION}s linear infinite ${delay.toFixed(3)}s}`);
+            snakeSvg += sp.head
+              ? `<g class="sk${s}" shape-rendering="crispEdges"><rect x="0" y="0" width="12" height="12" fill="${sp.fill}"/><rect x="0" y="0" width="12" height="3" fill="#ffffff" opacity=".45"/><rect x="7" y="3" width="2" height="2" fill="#12051f"/><rect x="7" y="7" width="2" height="2" fill="#12051f"/></g>`
+              : `<g class="sk${s}" shape-rendering="crispEdges"><rect x="${sp.off}" y="${sp.off}" width="${sp.size}" height="${sp.size}" fill="${sp.fill}"/><rect x="${sp.off}" y="${sp.off}" width="${sp.size}" height="2" fill="#ffffff" opacity=".3"/></g>`;
+          }
+
+          const totalStr = cal.totalContributions.toLocaleString('en-US');
+          const summary = current > 0
+            ? `${totalStr} contributions in the last year · ${current}d streak (best ${longest}d)`
+            : `${totalStr} contributions in the last year · best streak ${longest}d`;
+
+          const newCss = `/* snake-css:start */\n@keyframes snakeMove{${kf.join('')}}\n${segCss.join('\n')}\n${eatCss.join('\n')}\n/* snake-css:end */`;
+          const newBody = `<!-- snake-body:start --><g shape-rendering="crispEdges">${cellsSvg}</g>${snakeSvg}<text x="28" y="200" class="__p" style="font-size:14px;fill:#cdb8ff">${summary}</text><!-- snake-body:end -->`;
+
+          svg = svg.replace(/\/\* snake-css:start \*\/[\s\S]*?\/\* snake-css:end \*\//, newCss);
+          svg = svg.replace(/<!-- snake-body:start -->[\s\S]*?<!-- snake-body:end -->/, newBody);
+          fs.writeFileSync(svgPath, svg);
+          console.log('Refreshed contribution snake:', summary);
+          EOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "readme-atelier[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md atelier assets/activity-snake.svg
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "chore(atelier): refresh profile"
+            git push
+          fi

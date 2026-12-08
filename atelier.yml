@@ -1,0 +1,36 @@
+# Readme Atelier: edit this file, commit, and your profile rebuilds itself daily.
+# Themes: minimal · y2k · minecraft · terminal · pixel · garden
+# Docs: https://github.com/monokernn/readme-atelier#config
+
+username: Sqhao-O
+theme: pixel
+name: qihao shang
+tagline: keep learning, keep building
+about:
+  - exploring recommender systems — classic recsys & generative llm4rec
+  - crafting agent plugins & local document tools
+  - turning multi-model workflows into daily utilities
+  - researching wireless communication & signal algorithms
+stack:
+  - python
+  - pytorch
+  - tensorflow
+  - cpp
+  - openjdk
+  - spring
+  - typescript
+  - nodejs
+  - git
+  - linux
+  - docker
+socials:
+  github: Sqhao-O
+  email: mr.shangqh@gmail.com
+repos:
+  - dsh-docs
+  - undergraduate-thesis-ai-workflow
+  - kawaii-python
+  - V2X-Communication-Simulation
+sections:
+  - stats
+  - footer
