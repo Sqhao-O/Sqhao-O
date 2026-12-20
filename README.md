@@ -76,6 +76,6 @@
   <img src="./atelier/languages.53d27f9b.svg" width="49%" alt="Top languages"/>
 </p>
 
-<p align="center"><img src="./atelier/footer.c91ef034.svg" width="100%" alt="Footer"/></p>
+<p align="center"><img src="./atelier/footer.39fe6ddc.svg" width="100%" alt="Footer"/></p>
 
 <!-- readme-atelier:end -->
