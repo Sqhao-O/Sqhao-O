@@ -39,28 +39,28 @@
     <td width="50%" align="center"><a href="https://github.com/go-musicfox/go-musicfox/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-10.svg" width="100%" alt="go-musicfox/go-musicfox PR #722"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/python-rope/rope/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-11.svg" width="100%" alt="python-rope/rope PR #1019"/></a></td>
-    <td width="50%" align="center"><a href="https://github.com/testng-team/testng/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-12.svg" width="100%" alt="testng-team/testng PR #3680"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/Hexagon/croner/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-11.svg" width="100%" alt="Hexagon/croner PR #614"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/python-rope/rope/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-12.svg" width="100%" alt="python-rope/rope PR #1019"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/hcoles/pitest/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-13.svg" width="100%" alt="hcoles/pitest PR #1519"/></a></td>
-    <td width="50%" align="center"><a href="https://github.com/bulwarkmail/webmail/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-14.svg" width="100%" alt="bulwarkmail/webmail PR #1979"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/testng-team/testng/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-13.svg" width="100%" alt="testng-team/testng PR #3680"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/hcoles/pitest/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-14.svg" width="100%" alt="hcoles/pitest PR #1519"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/antvis/AVA/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-15.svg" width="100%" alt="antvis/AVA PR #1216"/></a></td>
-    <td width="50%" align="center"><a href="https://github.com/redhat-developer/yaml-language-server/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-16.svg" width="100%" alt="redhat-developer/yaml-language-server PR #1395"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/bulwarkmail/webmail/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-15.svg" width="100%" alt="bulwarkmail/webmail PR #1979"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/antvis/AVA/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-16.svg" width="100%" alt="antvis/AVA PR #1216"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/data-forge/data-forge-ts/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-17.svg" width="100%" alt="data-forge/data-forge-ts PR #192"/></a></td>
-    <td width="50%" align="center"><a href="https://github.com/vslinko/obsidian-outliner/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-18.svg" width="100%" alt="vslinko/obsidian-outliner PR #656"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/redhat-developer/yaml-language-server/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-17.svg" width="100%" alt="redhat-developer/yaml-language-server PR #1395"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/data-forge/data-forge-ts/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-18.svg" width="100%" alt="data-forge/data-forge-ts PR #192"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/RocketPy-Team/RocketPy/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-19.svg" width="100%" alt="RocketPy-Team/RocketPy PR #1368"/></a></td>
-    <td width="50%" align="center"><a href="https://github.com/datacontract/datacontract-cli/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-20.svg" width="100%" alt="datacontract/datacontract-cli PR #1890"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/vslinko/obsidian-outliner/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-19.svg" width="100%" alt="vslinko/obsidian-outliner PR #656"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/RocketPy-Team/RocketPy/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-20.svg" width="100%" alt="RocketPy-Team/RocketPy PR #1368"/></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="https://github.com/PyCQA/flake8-bugbear/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-21.svg" width="100%" alt="PyCQA/flake8-bugbear PR #808"/></a></td>
-    <td width="50%" align="center"></td>
+    <td width="50%" align="center"><a href="https://github.com/datacontract/datacontract-cli/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-21.svg" width="100%" alt="datacontract/datacontract-cli PR #1890"/></a></td>
+    <td width="50%" align="center"><a href="https://github.com/PyCQA/flake8-bugbear/pulls?q=is%3Apr+is%3Amerged+author%3ASqhao-O"><img src="./assets/oss-22.svg" width="100%" alt="PyCQA/flake8-bugbear PR #808"/></a></td>
   </tr>
 </table>
 <!-- oss:end -->
@@ -96,6 +96,6 @@
   <img src="./atelier/languages.4ef8d4b9.svg" width="49%" alt="Top languages"/>
 </p>
 
-<p align="center"><img src="./atelier/footer.2f9e6bd2.svg" width="100%" alt="Footer"/></p>
+<p align="center"><img src="./atelier/footer.7e8c18ba.svg" width="100%" alt="Footer"/></p>
 
 <!-- readme-atelier:end -->
